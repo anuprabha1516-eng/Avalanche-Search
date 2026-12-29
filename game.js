@@ -50,7 +50,17 @@ const state = {
   mounds: [],
   tracks: [],
   keys: new Set(),
-  rescuer: { x: 0.5, y: 0.78, speed: 220, lastTrackX: 0, lastTrackY: 0 },
+  rescuer: {
+    x: 0.5,
+    y: 0.78,
+    radius: 14,
+    speed: 220,
+    facingAngle: 0,
+    walkPhase: 0,
+    moving: false,
+    lastTrackX: 0,
+    lastTrackY: 0,
+  },
   beacon: { x: 0.68, y: 0.74 },
 };
 
@@ -603,9 +613,67 @@ function drawBeaconPulse() {
   }
 }
 
+function getObstacles() {
+  const obstacles = [];
+
+  // Base camp tent
+  obstacles.push({
+    x: state.width * 0.12,
+    y: state.height * 0.73,
+    radius: 26,
+  });
+
+  // Rocks & boulders
+  for (const r of state.rocks) {
+    obstacles.push({
+      x: r.nx * state.width,
+      y: r.ny * state.height - r.h * 0.2,
+      radius: Math.max(r.w, r.h) * 0.42,
+    });
+  }
+
+  // Pine tree trunks
+  for (const t of state.trees) {
+    obstacles.push({
+      x: t.nx * state.width,
+      y: t.ny * state.height,
+      radius: 14 * t.scale,
+    });
+  }
+
+  return obstacles;
+}
+
+function resolveCollisions(player) {
+  // 1. Keep player within the walkable snowfield bounds
+  const padX = player.radius + 12;
+  const minY = state.height * 0.62;
+  const maxY = state.height - player.radius - 14;
+  player.x = Math.max(padX, Math.min(state.width - padX, player.x));
+  player.y = Math.max(minY, Math.min(maxY, player.y));
+
+  // 2. Circle-vs-circle push-out against rocks, trees, and base camp tent
+  const obstacles = getObstacles();
+  for (const obs of obstacles) {
+    const dx = player.x - obs.x;
+    const dy = player.y - obs.y;
+    const dist = Math.hypot(dx, dy);
+    const minDist = player.radius + obs.radius;
+
+    if (dist > 0 && dist < minDist) {
+      const overlap = minDist - dist;
+      player.x += (dx / dist) * overlap;
+      player.y += (dy / dist) * overlap;
+    } else if (dist === 0) {
+      player.y += minDist;
+    }
+  }
+}
+
 function drawRescuer(dt) {
   if (state.mode !== "playing") return;
 
+  const p = state.rescuer;
   let dx = 0;
   let dy = 0;
   if (state.keys.has("arrowleft") || state.keys.has("a")) dx -= 1;
@@ -613,56 +681,122 @@ function drawRescuer(dt) {
   if (state.keys.has("arrowup") || state.keys.has("w")) dy -= 1;
   if (state.keys.has("arrowdown") || state.keys.has("s")) dy += 1;
 
-  if (dx !== 0 || dy !== 0) {
+  p.moving = dx !== 0 || dy !== 0;
+
+  if (p.moving) {
     const len = Math.hypot(dx, dy);
-    state.rescuer.x += (dx / len) * state.rescuer.speed * dt;
-    state.rescuer.y += (dy / len) * state.rescuer.speed * dt;
+    const nx = dx / len;
+    const ny = dy / len;
+    p.x += nx * p.speed * dt;
+    p.y += ny * p.speed * dt;
+    p.facingAngle = Math.atan2(ny, nx);
+    p.walkPhase += dt * 12;
+
+    resolveCollisions(p);
 
     // Leave subtle footprints in the snow
-    const dist = Math.hypot(
-      state.rescuer.x - state.rescuer.lastTrackX,
-      state.rescuer.y - state.rescuer.lastTrackY
-    );
+    const dist = Math.hypot(p.x - p.lastTrackX, p.y - p.lastTrackY);
     if (dist > 16) {
       state.tracks.push({
-        x: state.rescuer.x,
-        y: state.rescuer.y,
-        angle: Math.atan2(dy, dx),
+        x: p.x,
+        y: p.y,
+        angle: p.facingAngle,
         alpha: 0.45,
       });
       if (state.tracks.length > 60) state.tracks.shift();
-      state.rescuer.lastTrackX = state.rescuer.x;
-      state.rescuer.lastTrackY = state.rescuer.y;
+      p.lastTrackX = p.x;
+      p.lastTrackY = p.y;
     }
+  } else {
+    resolveCollisions(p);
   }
 
-  // Keep rescuer inside the snowfield bounds
-  state.rescuer.x = Math.max(24, Math.min(state.width - 24, state.rescuer.x));
-  state.rescuer.y = Math.max(state.height * 0.62, Math.min(state.height - 28, state.rescuer.y));
+  const x = p.x;
+  const y = p.y;
+  const stride = p.moving ? Math.sin(p.walkPhase) * 4 : 0;
 
-  const x = state.rescuer.x;
-  const y = state.rescuer.y;
+  ctx.save();
+  ctx.translate(x, y);
 
-  // Shadow
+  // Subtle headlamp cone facing direction of travel
+  ctx.save();
+  ctx.rotate(p.facingAngle);
+  const beam = ctx.createRadialGradient(8, 0, 4, 52, 0, 58);
+  beam.addColorStop(0, "rgba(255, 244, 196, 0.28)");
+  beam.addColorStop(1, "rgba(255, 244, 196, 0)");
+  ctx.fillStyle = beam;
   ctx.beginPath();
-  ctx.ellipse(x, y + 14, 14, 5, 0, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(11, 22, 34, 0.25)";
+  ctx.moveTo(6, -4);
+  ctx.lineTo(84, -30);
+  ctx.lineTo(84, 30);
+  ctx.lineTo(6, 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Ground shadow
+  ctx.beginPath();
+  ctx.ellipse(0, 15, 14, 5.5, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(11, 22, 34, 0.28)";
   ctx.fill();
 
-  // Rescuer body (high-vis jacket)
+  // Boots (animated stride)
+  ctx.fillStyle = "#1e293b";
   ctx.beginPath();
-  ctx.arc(x, y, 13, 0, Math.PI * 2);
-  ctx.fillStyle = "#ff5a1f";
+  ctx.ellipse(-5, 12 + stride * 0.6, 4.5, 3, 0, 0, Math.PI * 2);
+  ctx.ellipse(5, 12 - stride * 0.6, 4.5, 3, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = "#ffffff";
+
+  // Rescue backpack & antenna
+  ctx.fillStyle = "#243b53";
+  ctx.beginPath();
+  ctx.roundRect(-13, -10, 8, 16, 3);
+  ctx.fill();
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-10, -10);
+  ctx.lineTo(-10, -21);
   ctx.stroke();
 
-  // Helmet / center marker
+  // Torso (high-vis orange parka)
   ctx.beginPath();
-  ctx.arc(x, y - 3, 5, 0, Math.PI * 2);
-  ctx.fillStyle = "#0b1622";
+  ctx.roundRect(-10, -11, 20, 21, 7);
+  ctx.fillStyle = "#ff5a1f";
   ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = "#b8350b";
+  ctx.stroke();
+
+  // Reflective rescue stripe
+  ctx.fillStyle = "#f1f5f9";
+  ctx.fillRect(-9, -1, 18, 3.5);
+
+  // Arms
+  ctx.fillStyle = "#e04810";
+  ctx.beginPath();
+  ctx.ellipse(-11, 0 - stride * 0.5, 3.5, 7, 0.2, 0, Math.PI * 2);
+  ctx.ellipse(11, 0 + stride * 0.5, 3.5, 7, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Helmet
+  ctx.beginPath();
+  ctx.arc(0, -14, 9, 0, Math.PI * 2);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.stroke();
+
+  // Goggles
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath();
+  ctx.roundRect(-6, -16, 12, 5, 2);
+  ctx.fill();
+  ctx.fillStyle = "#38bdf8";
+  ctx.fillRect(-4.5, -15, 9, 2.5);
+
+  ctx.restore();
 }
 
 function updateAndDrawSnow(dt) {
