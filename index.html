@@ -120,9 +120,29 @@
     </div>
   </header>
 
+  <!-- Phase 6: Search Tools Bar -->
+  <nav id="tools-bar" class="tools-bar hidden" aria-label="Search tools">
+    <button id="tool-sonar-btn" class="tool-btn" type="button">
+      <span class="tool-key">1 / Q</span>
+      <span class="tool-info">
+        <strong>Sonar Ping</strong>
+        <small>Reveals directions</small>
+      </span>
+      <span id="sonar-count" class="tool-count">3</span>
+    </button>
+    <button id="tool-probe-btn" class="tool-btn" type="button">
+      <span class="tool-key">2 / F</span>
+      <span class="tool-info">
+        <strong>Snow Probe</strong>
+        <small>Checks nearby snow</small>
+      </span>
+      <span id="probe-count" class="tool-count">5</span>
+    </button>
+  </nav>
+
   <section id="ready-banner" class="ready-banner hidden">
     <p id="status-message"><strong>Search the snowfield.</strong> Follow your beacon signal to locate all 3 hidden survivors.</p>
-    <p class="sub">Move with <kbd>WASD</kbd> / <kbd>Arrows</kbd> &bull; Press <kbd>E</kbd> or <kbd>Space</kbd> when near a signal</p>
+    <p class="sub">Move with <kbd>WASD</kbd> / <kbd>Arrows</kbd> &bull; <kbd>E</kbd> / <kbd>Space</kbd> to rescue &bull; <kbd>1</kbd> Sonar &bull; <kbd>2</kbd> Probe</p>
   </section>
 
   <!-- Victory Banner -->

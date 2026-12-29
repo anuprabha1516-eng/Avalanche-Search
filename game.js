@@ -23,6 +23,11 @@ const signalDistEl = document.getElementById("signal-dist");
 const statusMessageEl = document.getElementById("status-message");
 const victoryScreen = document.getElementById("victory-screen");
 const playAgainBtn = document.getElementById("play-again-btn");
+const toolsBar = document.getElementById("tools-bar");
+const toolSonarBtn = document.getElementById("tool-sonar-btn");
+const toolProbeBtn = document.getElementById("tool-probe-btn");
+const sonarCountEl = document.getElementById("sonar-count");
+const probeCountEl = document.getElementById("probe-count");
 
 const storyChapters = [
   {
@@ -56,6 +61,10 @@ const state = {
   mounds: [],
   tracks: [],
   survivors: [],
+  sonarWave: null,
+  sonarRevealTimer: 0,
+  probeMarks: [],
+  tools: { sonar: 3, probe: 5 },
   keys: new Set(),
   rescuer: {
     x: 0.5,
@@ -195,9 +204,53 @@ function showStory() {
   storyScreen.classList.remove("hidden");
 }
 
+function updateToolsHUD() {
+  sonarCountEl.textContent = String(state.tools.sonar);
+  probeCountEl.textContent = String(state.tools.probe);
+  toolSonarBtn.disabled = state.tools.sonar <= 0;
+  toolProbeBtn.disabled = state.tools.probe <= 0;
+}
+
+function useSonarPing() {
+  if (state.mode !== "playing" || state.tools.sonar <= 0) return;
+  state.tools.sonar -= 1;
+  state.sonarWave = {
+    x: state.rescuer.x,
+    y: state.rescuer.y,
+    radius: 10,
+    maxRadius: Math.hypot(state.width, state.height) * 0.75,
+  };
+  state.sonarRevealTimer = 3.5;
+  updateToolsHUD();
+}
+
+function useSnowProbe() {
+  if (state.mode !== "playing" || state.tools.probe <= 0) return;
+  state.tools.probe -= 1;
+  const px = state.rescuer.x + Math.cos(state.rescuer.facingAngle) * 28;
+  const py = state.rescuer.y + Math.sin(state.rescuer.facingAngle) * 28;
+
+  let hit = false;
+  for (const s of state.survivors) {
+    if (s.rescued) continue;
+    const d = Math.hypot(px - s.nx * state.width, py - s.ny * state.height);
+    if (d < 115) {
+      s.reveal = true;
+      hit = true;
+    }
+  }
+
+  state.probeMarks.push({ x: px, y: py, hit, timer: 4.5 });
+  updateToolsHUD();
+}
+
 function startGame() {
   state.mode = "playing";
   initSurvivors();
+  state.tools = { sonar: 3, probe: 5 };
+  state.sonarWave = null;
+  state.sonarRevealTimer = 0;
+  state.probeMarks = [];
   state.rescuer.x = state.width * 0.5;
   state.rescuer.y = state.height * 0.78;
   state.rescuer.lastTrackX = state.rescuer.x;
@@ -207,7 +260,9 @@ function startGame() {
   storyScreen.classList.add("hidden");
   victoryScreen.classList.add("hidden");
   gameHud.classList.remove("hidden");
+  toolsBar.classList.remove("hidden");
   readyBanner.classList.remove("hidden");
+  updateToolsHUD();
   updateSearchHUD();
 }
 
@@ -217,6 +272,7 @@ function showIntro() {
   storyScreen.classList.add("hidden");
   victoryScreen.classList.add("hidden");
   gameHud.classList.add("hidden");
+  toolsBar.classList.add("hidden");
   readyBanner.classList.add("hidden");
 }
 
@@ -236,6 +292,7 @@ function tryRescueNearest() {
       if (allFound) {
         state.mode = "victory";
         victoryScreen.classList.remove("hidden");
+        toolsBar.classList.add("hidden");
         readyBanner.classList.add("hidden");
       }
       return;
@@ -296,6 +353,8 @@ skipStoryBtn.addEventListener("click", startGame);
 storyHudBtn.addEventListener("click", showStory);
 backBtn.addEventListener("click", showIntro);
 playAgainBtn.addEventListener("click", startGame);
+toolSonarBtn.addEventListener("click", useSonarPing);
+toolProbeBtn.addEventListener("click", useSnowProbe);
 
 storyPrevBtn.addEventListener("click", () => {
   if (state.storyIndex > 0) {
@@ -329,6 +388,10 @@ window.addEventListener("keydown", (e) => {
     }
   } else if (key === "e" && state.mode === "playing") {
     tryRescueNearest();
+  } else if ((key === "1" || key === "q") && state.mode === "playing") {
+    useSonarPing();
+  } else if ((key === "2" || key === "f") && state.mode === "playing") {
+    useSnowProbe();
   }
 });
 
@@ -1000,6 +1063,80 @@ function updateAndDrawSnow(dt) {
   }
 }
 
+function updateAndDrawSearchTools(dt) {
+  // Expanding sonar ping wave
+  if (state.sonarWave) {
+    state.sonarWave.radius += 520 * dt;
+    const progress = state.sonarWave.radius / state.sonarWave.maxRadius;
+    const alpha = Math.max(0, (1 - progress) * 0.75);
+    ctx.beginPath();
+    ctx.arc(state.sonarWave.x, state.sonarWave.y, state.sonarWave.radius, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(56, 189, 248, ${alpha})`;
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+
+    if (progress >= 1) {
+      state.sonarWave = null;
+    }
+  }
+
+  // While sonar reveal is active, show subtle pulsing rings at hidden survivors
+  if (state.sonarRevealTimer > 0) {
+    state.sonarRevealTimer = Math.max(0, state.sonarRevealTimer - dt);
+    const alpha = Math.min(1, state.sonarRevealTimer) * 0.85;
+    for (const s of state.survivors) {
+      if (s.rescued) continue;
+      const sx = s.nx * state.width;
+      const sy = s.ny * state.height;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 18 + Math.sin(state.time * 8) * 6, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(56, 189, 248, ${alpha})`;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Direction arrow from player toward survivor
+      const angle = Math.atan2(sy - state.rescuer.y, sx - state.rescuer.x);
+      const ax = state.rescuer.x + Math.cos(angle) * 34;
+      const ay = state.rescuer.y + Math.sin(angle) * 34;
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(angle);
+      ctx.fillStyle = `rgba(56, 189, 248, ${alpha})`;
+      ctx.beginPath();
+      ctx.moveTo(8, 0);
+      ctx.lineTo(-5, -5);
+      ctx.lineTo(-5, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // Snow probe marks
+  for (let i = state.probeMarks.length - 1; i >= 0; i--) {
+    const pm = state.probeMarks[i];
+    pm.timer -= dt;
+    if (pm.timer <= 0) {
+      state.probeMarks.splice(i, 1);
+      continue;
+    }
+    const alpha = Math.min(1, pm.timer);
+    ctx.save();
+    ctx.translate(pm.x, pm.y);
+    ctx.strokeStyle = pm.hit ? `rgba(255, 90, 31, ${alpha})` : `rgba(100, 116, 139, ${alpha})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -18);
+    ctx.stroke();
+    ctx.font = "700 11px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = pm.hit ? `rgba(255, 90, 31, ${alpha})` : `rgba(71, 85, 105, ${alpha})`;
+    ctx.fillText(pm.hit ? "HIT!" : "NO HIT", 0, -23);
+    ctx.restore();
+  }
+}
+
 let lastTime = performance.now();
 function loop(now) {
   const dt = Math.min((now - lastTime) / 1000, 0.05);
@@ -1012,6 +1149,7 @@ function loop(now) {
   drawEnvironmentObjects();
   drawSurvivors();
   drawBeaconPulse();
+  updateAndDrawSearchTools(dt);
   drawRescuer(dt);
   if (state.mode === "playing") updateSearchHUD();
   updateAndDrawSnow(dt);

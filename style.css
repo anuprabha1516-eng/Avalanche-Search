@@ -337,6 +337,94 @@ kbd {
   margin-bottom: 1.25rem;
 }
 
+/* Phase 6: Search Tools Bar */
+.tools-bar {
+  position: fixed;
+  bottom: 5.8rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  gap: 0.7rem;
+  z-index: 6;
+  transition: opacity 0.3s ease;
+}
+
+.tools-bar.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-panel);
+  background: var(--bg-panel);
+  backdrop-filter: blur(8px);
+  color: var(--text-main);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.tool-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--ice);
+}
+
+.tool-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.tool-key {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.22rem 0.45rem;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--ice);
+  white-space: nowrap;
+}
+
+.tool-info {
+  text-align: left;
+  line-height: 1.15;
+}
+
+.tool-info strong {
+  display: block;
+  font-size: 0.84rem;
+}
+
+.tool-info small {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.tool-count {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 90, 31, 0.22);
+  border: 1px solid rgba(255, 90, 31, 0.55);
+  color: #ffb08f;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.tool-btn:disabled .tool-count {
+  background: rgba(148, 163, 184, 0.15);
+  border-color: rgba(148, 163, 184, 0.3);
+  color: #94a3b8;
+}
+
 /* Phase 2: Story Card */
 .story-card {
   width: 100%;
