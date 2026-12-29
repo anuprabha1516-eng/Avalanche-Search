@@ -14,8 +14,13 @@ const storyBody = document.getElementById("story-body");
 const survivorStrip = document.getElementById("survivor-strip");
 const storyDots = document.querySelectorAll(".story-dots .dot");
 const gameHud = document.getElementById("game-hud");
+const helpHudBtn = document.getElementById("help-hud-btn");
 const storyHudBtn = document.getElementById("story-hud-btn");
 const backBtn = document.getElementById("back-btn");
+const instructionsScreen = document.getElementById("instructions-screen");
+const skipInstBtn = document.getElementById("skip-inst-btn");
+const instBackBtn = document.getElementById("inst-back-btn");
+const deployBtn = document.getElementById("deploy-btn");
 const readyBanner = document.getElementById("ready-banner");
 const rescuedCountEl = document.getElementById("rescued-count");
 const signalBarsEl = document.getElementById("signal-bars");
@@ -209,12 +214,26 @@ function renderStory() {
     state.storyIndex === storyChapters.length - 1 ? "Begin Search" : "Continue";
 }
 
+function showInstructions() {
+  state.mode = "instructions";
+  introScreen.classList.add("hidden");
+  storyScreen.classList.add("hidden");
+  instructionsScreen.classList.add("hidden");
+  victoryScreen.classList.add("hidden");
+  gameHud.classList.add("hidden");
+  toolsBar.classList.add("hidden");
+  readyBanner.classList.add("hidden");
+  instructionsScreen.classList.remove("hidden");
+}
+
 function showStory() {
   state.mode = "story";
   state.storyIndex = 0;
   renderStory();
   introScreen.classList.add("hidden");
+  instructionsScreen.classList.add("hidden");
   gameHud.classList.add("hidden");
+  toolsBar.classList.add("hidden");
   readyBanner.classList.add("hidden");
   storyScreen.classList.remove("hidden");
 }
@@ -275,6 +294,7 @@ function startGame() {
   state.tracks = [];
   introScreen.classList.add("hidden");
   storyScreen.classList.add("hidden");
+  instructionsScreen.classList.add("hidden");
   victoryScreen.classList.add("hidden");
   gameHud.classList.remove("hidden");
   toolsBar.classList.remove("hidden");
@@ -287,6 +307,7 @@ function showIntro() {
   state.mode = "intro";
   introScreen.classList.remove("hidden");
   storyScreen.classList.add("hidden");
+  instructionsScreen.classList.add("hidden");
   victoryScreen.classList.add("hidden");
   gameHud.classList.add("hidden");
   toolsBar.classList.add("hidden");
@@ -411,7 +432,11 @@ function updateSearchHUD() {
 }
 
 startBtn.addEventListener("click", showStory);
-skipStoryBtn.addEventListener("click", startGame);
+skipStoryBtn.addEventListener("click", showInstructions);
+skipInstBtn.addEventListener("click", startGame);
+instBackBtn.addEventListener("click", showStory);
+deployBtn.addEventListener("click", startGame);
+helpHudBtn.addEventListener("click", showInstructions);
 storyHudBtn.addEventListener("click", showStory);
 backBtn.addEventListener("click", showIntro);
 playAgainBtn.addEventListener("click", startGame);
@@ -439,7 +464,7 @@ storyNextBtn.addEventListener("click", () => {
     state.storyIndex += 1;
     renderStory();
   } else {
-    startGame();
+    showInstructions();
   }
 });
 
@@ -453,6 +478,9 @@ window.addEventListener("keydown", (e) => {
     } else if (state.mode === "story") {
       e.preventDefault();
       storyNextBtn.click();
+    } else if (state.mode === "instructions") {
+      e.preventDefault();
+      startGame();
     } else if (state.mode === "playing" && key === " ") {
       e.preventDefault();
       tryRescueNearest();

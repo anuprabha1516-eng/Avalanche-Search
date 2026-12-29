@@ -99,7 +99,58 @@
     </div>
   </section>
 
-  <!-- Active Game HUD (Shown after clicking Begin Search) -->
+  <!-- Phase 9: Level 1 Instructions Overlay -->
+  <section id="instructions-screen" class="overlay hidden" role="dialog" aria-labelledby="inst-title">
+    <div class="story-card inst-card">
+      <div class="story-header">
+        <span class="story-tag">Level 1 &bull; How to Play</span>
+        <button id="skip-inst-btn" class="text-btn" type="button">Skip</button>
+      </div>
+
+      <h2 id="inst-title" class="story-title">Rescue Instructions</h2>
+
+      <ol class="inst-list">
+        <li>
+          <span class="step-num">1</span>
+          <div>
+            <strong>Move Across the Slope</strong>
+            <p>Use <kbd>WASD</kbd> or <kbd>Arrow Keys</kbd> to walk. Trees, rocks, and the tent block your path.</p>
+          </div>
+        </li>
+        <li>
+          <span class="step-num">2</span>
+          <div>
+            <strong>Follow the Beacon Signal</strong>
+            <p>Watch the <strong>Beacon</strong> bars and distance meter at the top. Orange bars mean a survivor is very close.</p>
+          </div>
+        </li>
+        <li>
+          <span class="step-num">3</span>
+          <div>
+            <strong>Use Limited Search Tools</strong>
+            <p><kbd>1</kbd> / <kbd>Q</kbd> <strong>Sonar Ping</strong> reveals survivor directions. <kbd>2</kbd> / <kbd>F</kbd> <strong>Snow Probe</strong> checks nearby snow.</p>
+          </div>
+        </li>
+        <li>
+          <span class="step-num">4</span>
+          <div>
+            <strong>Investigate &amp; Rescue All 3 Survivors</strong>
+            <p><strong>Click</strong> on the snow to scan, or press <kbd>E</kbd> / <kbd>Space</kbd> near a locked signal to rescue Maya, Kieran, and Toby.</p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="story-actions">
+        <button id="inst-back-btn" class="secondary-btn" type="button">Story</button>
+        <button id="deploy-btn" class="start-btn story-btn" type="button">
+          <span>Deploy Level 1</span>
+          <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Active Game HUD (Shown after clicking Deploy Level 1) -->
   <header id="game-hud" class="hud hidden" aria-live="polite">
     <div class="hud-stats">
       <div class="hud-pill">
@@ -119,6 +170,7 @@
       </div>
     </div>
     <div class="hud-group">
+      <button id="help-hud-btn" class="hud-btn" type="button">Help</button>
       <button id="story-hud-btn" class="hud-btn" type="button">Story</button>
       <button id="back-btn" class="hud-btn" type="button">Intro</button>
     </div>
