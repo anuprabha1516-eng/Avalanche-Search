@@ -334,7 +334,45 @@ kbd {
   color: var(--text-muted);
   font-size: 0.98rem;
   line-height: 1.55;
+  margin-bottom: 1.1rem;
+}
+
+.score-breakdown {
+  text-align: left;
+  padding: 0.9rem 1.05rem;
   margin-bottom: 1.25rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(168, 212, 245, 0.18);
+  display: grid;
+  gap: 0.45rem;
+}
+
+.score-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.score-row strong {
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.score-row.total {
+  margin-top: 0.3rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(168, 212, 245, 0.2);
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--ice);
+}
+
+.score-row.total strong {
+  color: #86efac;
+  font-size: 1.15rem;
 }
 
 /* Phase 6: Search Tools Bar */

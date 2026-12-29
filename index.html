@@ -161,6 +161,10 @@
         <span class="hud-label">Rescued</span>
         <span id="rescued-count" class="hud-value">0 / 3</span>
       </div>
+      <div class="hud-pill">
+        <span class="hud-label">Score</span>
+        <span id="hud-score" class="hud-value">0</span>
+      </div>
       <div class="hud-pill signal-pill">
         <span class="hud-label">Beacon</span>
         <div id="signal-bars" class="signal-bars" aria-label="Beacon signal strength">
@@ -210,8 +214,26 @@
       </div>
       <h2 id="victory-title" class="story-title">Level 1 Complete!</h2>
       <p id="victory-summary" class="victory-text">
-        You located and rescued <strong>Maya</strong>, <strong>Kieran</strong>, and <strong>Toby</strong> from the North Ridge avalanche debris field.
+        You located and rescued all 3 survivors at North Ridge!
       </p>
+      <div class="score-breakdown" aria-label="Score breakdown">
+        <div class="score-row">
+          <span>Survivors Rescued (3 &times; 500)</span>
+          <strong id="score-survivors">1500</strong>
+        </div>
+        <div class="score-row">
+          <span>Sonar Bonus</span>
+          <strong id="score-sonar">0</strong>
+        </div>
+        <div class="score-row">
+          <span>Probe Bonus</span>
+          <strong id="score-probe">0</strong>
+        </div>
+        <div class="score-row total">
+          <span>Total Score</span>
+          <strong id="score-total">1500</strong>
+        </div>
+      </div>
       <button id="play-again-btn" class="start-btn" type="button">
         <span>Replay Level 1</span>
         <span class="btn-arrow" aria-hidden="true">&rarr;</span>

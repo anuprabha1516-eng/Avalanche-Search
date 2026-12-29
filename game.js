@@ -23,11 +23,16 @@ const instBackBtn = document.getElementById("inst-back-btn");
 const deployBtn = document.getElementById("deploy-btn");
 const readyBanner = document.getElementById("ready-banner");
 const rescuedCountEl = document.getElementById("rescued-count");
+const hudScoreEl = document.getElementById("hud-score");
 const signalBarsEl = document.getElementById("signal-bars");
 const signalDistEl = document.getElementById("signal-dist");
 const statusMessageEl = document.getElementById("status-message");
 const victoryScreen = document.getElementById("victory-screen");
 const victorySummaryEl = document.getElementById("victory-summary");
+const scoreSurvivorsEl = document.getElementById("score-survivors");
+const scoreSonarEl = document.getElementById("score-sonar");
+const scoreProbeEl = document.getElementById("score-probe");
+const scoreTotalEl = document.getElementById("score-total");
 const playAgainBtn = document.getElementById("play-again-btn");
 const toolsBar = document.getElementById("tools-bar");
 const toolSonarBtn = document.getElementById("tool-sonar-btn");
@@ -73,6 +78,7 @@ const state = {
   searchedSpots: [],
   feedbackPopups: [],
   tools: { sonar: 3, probe: 5 },
+  score: 0,
   keys: new Set(),
   rescuer: {
     x: 0.5,
@@ -282,6 +288,8 @@ function startGame() {
   state.mode = "playing";
   initSurvivors();
   state.tools = { sonar: LEVEL_1.sonar, probe: LEVEL_1.probe };
+  state.score = 0;
+  hudScoreEl.textContent = "0";
   state.sonarWave = null;
   state.sonarRevealTimer = 0;
   state.probeMarks = [];
@@ -362,15 +370,28 @@ function tryRescueNearest() {
     if (dist < 78) {
       s.rescued = true;
       s.reveal = true;
-      addFeedback(sx, sy - 30, `${s.name.toUpperCase()} RESCUED!`, "#16a34a");
+      state.score += 500;
+      hudScoreEl.textContent = String(state.score);
+      addFeedback(sx, sy - 30, `${s.name.toUpperCase()} RESCUED! +500`, "#16a34a");
       updateSearchHUD();
 
       const allFound = state.survivors.every((sv) => sv.rescued);
       if (allFound) {
         state.mode = "victory";
+        const survivorPts = state.survivors.length * 500;
+        const sonarBonus = state.tools.sonar * 150;
+        const probeBonus = state.tools.probe * 100;
+        const totalScore = survivorPts + sonarBonus + probeBonus;
+        state.score = totalScore;
+        hudScoreEl.textContent = String(totalScore);
+
         victorySummaryEl.innerHTML =
-          `You located and rescued <strong>Maya</strong>, <strong>Kieran</strong>, and <strong>Toby</strong> at <strong>${LEVEL_1.name}</strong>.<br />` +
-          `Resources left: <strong>${state.tools.sonar}</strong> Sonar &bull; <strong>${state.tools.probe}</strong> Probe.`;
+          `Success! You located and rescued <strong>Maya</strong>, <strong>Kieran</strong>, and <strong>Toby</strong> at <strong>${LEVEL_1.name}</strong>.`;
+        scoreSurvivorsEl.textContent = `+${survivorPts}`;
+        scoreSonarEl.textContent = `+${sonarBonus} (${state.tools.sonar} left)`;
+        scoreProbeEl.textContent = `+${probeBonus} (${state.tools.probe} left)`;
+        scoreTotalEl.textContent = String(totalScore);
+
         victoryScreen.classList.remove("hidden");
         toolsBar.classList.add("hidden");
         readyBanner.classList.add("hidden");
