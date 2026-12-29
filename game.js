@@ -64,6 +64,8 @@ const state = {
   sonarWave: null,
   sonarRevealTimer: 0,
   probeMarks: [],
+  searchedSpots: [],
+  feedbackPopups: [],
   tools: { sonar: 3, probe: 5 },
   keys: new Set(),
   rescuer: {
@@ -251,6 +253,8 @@ function startGame() {
   state.sonarWave = null;
   state.sonarRevealTimer = 0;
   state.probeMarks = [];
+  state.searchedSpots = [];
+  state.feedbackPopups = [];
   state.rescuer.x = state.width * 0.5;
   state.rescuer.y = state.height * 0.78;
   state.rescuer.lastTrackX = state.rescuer.x;
@@ -276,6 +280,44 @@ function showIntro() {
   readyBanner.classList.add("hidden");
 }
 
+function addFeedback(x, y, text, color) {
+  state.feedbackPopups.push({ x, y, text, color, timer: 1.6, maxTimer: 1.6 });
+}
+
+function investigateLocation(x, y) {
+  if (state.mode !== "playing") return;
+
+  // Check if any unrescued survivor is close enough to detect or rescue
+  let nearest = Infinity;
+  let nearestSurvivor = null;
+  for (const s of state.survivors) {
+    if (s.rescued) continue;
+    const d = Math.hypot(x - s.nx * state.width, y - s.ny * state.height);
+    if (d < nearest) {
+      nearest = d;
+      nearestSurvivor = s;
+    }
+  }
+
+  let status = "clear";
+  if (nearestSurvivor && nearest < 78) {
+    status = "detected";
+    nearestSurvivor.reveal = true;
+    addFeedback(x, y - 16, "SURVIVOR DETECTED!", "#ff5a1f");
+  } else if (nearestSurvivor && nearest < 180) {
+    status = "warm";
+    addFeedback(x, y - 16, "STRONG SIGNAL NEARBY", "#f59e0b");
+  } else if (nearestSurvivor && nearest < 300) {
+    status = "cool";
+    addFeedback(x, y - 16, "FAINT SIGNAL", "#38bdf8");
+  } else {
+    addFeedback(x, y - 16, "AREA CLEAR", "#64748b");
+  }
+
+  state.searchedSpots.push({ x, y, status, age: 0 });
+  if (state.searchedSpots.length > 24) state.searchedSpots.shift();
+}
+
 function tryRescueNearest() {
   if (state.mode !== "playing") return;
   for (const s of state.survivors) {
@@ -286,6 +328,7 @@ function tryRescueNearest() {
     if (dist < 78) {
       s.rescued = true;
       s.reveal = true;
+      addFeedback(sx, sy - 30, `${s.name.toUpperCase()} RESCUED!`, "#16a34a");
       updateSearchHUD();
 
       const allFound = state.survivors.every((sv) => sv.rescued);
@@ -298,6 +341,9 @@ function tryRescueNearest() {
       return;
     }
   }
+
+  // Not directly on a survivor: investigate the player's current location
+  investigateLocation(state.rescuer.x, state.rescuer.y);
 }
 
 function updateSearchHUD() {
@@ -355,6 +401,15 @@ backBtn.addEventListener("click", showIntro);
 playAgainBtn.addEventListener("click", startGame);
 toolSonarBtn.addEventListener("click", useSonarPing);
 toolProbeBtn.addEventListener("click", useSnowProbe);
+
+canvas.addEventListener("click", (e) => {
+  if (state.mode !== "playing") return;
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  if (y < state.height * 0.58) return; // Only investigate the snowfield
+  investigateLocation(x, y);
+});
 
 storyPrevBtn.addEventListener("click", () => {
   if (state.storyIndex > 0) {
@@ -1133,6 +1188,45 @@ function updateAndDrawSearchTools(dt) {
     ctx.textAlign = "center";
     ctx.fillStyle = pm.hit ? `rgba(255, 90, 31, ${alpha})` : `rgba(71, 85, 105, ${alpha})`;
     ctx.fillText(pm.hit ? "HIT!" : "NO HIT", 0, -23);
+    ctx.restore();
+  }
+
+  // Investigated location rings (Phase 7: Search Mechanism)
+  for (const spot of state.searchedSpots) {
+    spot.age += dt;
+    const expand = Math.min(1, spot.age * 3);
+    const radius = 10 + expand * 16;
+    const colorMap = {
+      detected: "rgba(255, 90, 31, 0.72)",
+      warm: "rgba(245, 158, 11, 0.58)",
+      cool: "rgba(56, 189, 248, 0.5)",
+      clear: "rgba(100, 116, 139, 0.35)",
+    };
+    ctx.beginPath();
+    ctx.arc(spot.x, spot.y, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = colorMap[spot.status] || colorMap.clear;
+    ctx.lineWidth = 2;
+    ctx.setLineDash(spot.status === "clear" ? [4, 4] : []);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Floating feedback callouts
+  for (let i = state.feedbackPopups.length - 1; i >= 0; i--) {
+    const fb = state.feedbackPopups[i];
+    fb.timer -= dt;
+    fb.y -= 24 * dt;
+    if (fb.timer <= 0) {
+      state.feedbackPopups.splice(i, 1);
+      continue;
+    }
+    const alpha = Math.min(1, fb.timer / 0.5);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = "800 12px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = fb.color;
+    ctx.fillText(fb.text, fb.x, fb.y);
     ctx.restore();
   }
 }
