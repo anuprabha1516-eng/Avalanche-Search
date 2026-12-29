@@ -101,9 +101,18 @@
 
   <!-- Active Game HUD (Shown after clicking Begin Search) -->
   <header id="game-hud" class="hud hidden" aria-live="polite">
-    <div class="hud-pill">
-      <span class="hud-label">Phase</span>
-      <span class="hud-value">Search Ready</span>
+    <div class="hud-stats">
+      <div class="hud-pill">
+        <span class="hud-label">Rescued</span>
+        <span id="rescued-count" class="hud-value">0 / 3</span>
+      </div>
+      <div class="hud-pill signal-pill">
+        <span class="hud-label">Beacon</span>
+        <div id="signal-bars" class="signal-bars" aria-label="Beacon signal strength">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <span id="signal-dist" class="hud-value">-- m</span>
+      </div>
     </div>
     <div class="hud-group">
       <button id="story-hud-btn" class="hud-btn" type="button">Story</button>
@@ -112,8 +121,26 @@
   </header>
 
   <section id="ready-banner" class="ready-banner hidden">
-    <p><strong>North Ridge Debris Field.</strong> 3 hidden survivors are buried somewhere beneath the snow.</p>
-    <p class="sub">Use arrow keys or WASD to move &mdash; Phase 2 story complete.</p>
+    <p id="status-message"><strong>Search the snowfield.</strong> Follow your beacon signal to locate all 3 hidden survivors.</p>
+    <p class="sub">Move with <kbd>WASD</kbd> / <kbd>Arrows</kbd> &bull; Press <kbd>E</kbd> or <kbd>Space</kbd> when near a signal</p>
+  </section>
+
+  <!-- Victory Banner -->
+  <section id="victory-screen" class="overlay hidden" role="dialog" aria-labelledby="victory-title">
+    <div class="intro-card victory-card">
+      <div class="alert-badge success-badge">
+        <span class="pulse-dot success-dot" aria-hidden="true"></span>
+        <span>ALL SURVIVORS FOUND</span>
+      </div>
+      <h2 id="victory-title" class="story-title">Rescue Complete!</h2>
+      <p class="victory-text">
+        You located and rescued <strong>Maya</strong>, <strong>Kieran</strong>, and <strong>Toby</strong> from the North Ridge avalanche debris field.
+      </p>
+      <button id="play-again-btn" class="start-btn" type="button">
+        <span>Search Again</span>
+        <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+      </button>
+    </div>
   </section>
 
   <script src="game.js"></script>

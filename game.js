@@ -17,6 +17,12 @@ const gameHud = document.getElementById("game-hud");
 const storyHudBtn = document.getElementById("story-hud-btn");
 const backBtn = document.getElementById("back-btn");
 const readyBanner = document.getElementById("ready-banner");
+const rescuedCountEl = document.getElementById("rescued-count");
+const signalBarsEl = document.getElementById("signal-bars");
+const signalDistEl = document.getElementById("signal-dist");
+const statusMessageEl = document.getElementById("status-message");
+const victoryScreen = document.getElementById("victory-screen");
+const playAgainBtn = document.getElementById("play-again-btn");
 
 const storyChapters = [
   {
@@ -49,6 +55,7 @@ const state = {
   flags: [],
   mounds: [],
   tracks: [],
+  survivors: [],
   keys: new Set(),
   rescuer: {
     x: 0.5,
@@ -133,6 +140,17 @@ function initEnvironment() {
     { nx: 0.69, ny: 0.68 },
     { nx: 0.83, ny: 0.73 },
   ];
+
+  initSurvivors();
+}
+
+function initSurvivors() {
+  // Hidden survivors placed across varied clear areas of the snowfield
+  state.survivors = [
+    { name: "Maya", role: "Lead Guide", nx: 0.33, ny: 0.81, coat: "#3b82f6", rescued: false, reveal: false },
+    { name: "Kieran", role: "Field Medic", nx: 0.66, ny: 0.72, coat: "#eab308", rescued: false, reveal: false },
+    { name: "Toby", role: "Radio Operator", nx: 0.77, ny: 0.89, coat: "#14b8a6", rescued: false, reveal: false },
+  ];
 }
 
 function initSnowflakes() {
@@ -179,6 +197,7 @@ function showStory() {
 
 function startGame() {
   state.mode = "playing";
+  initSurvivors();
   state.rescuer.x = state.width * 0.5;
   state.rescuer.y = state.height * 0.78;
   state.rescuer.lastTrackX = state.rescuer.x;
@@ -186,22 +205,97 @@ function startGame() {
   state.tracks = [];
   introScreen.classList.add("hidden");
   storyScreen.classList.add("hidden");
+  victoryScreen.classList.add("hidden");
   gameHud.classList.remove("hidden");
   readyBanner.classList.remove("hidden");
+  updateSearchHUD();
 }
 
 function showIntro() {
   state.mode = "intro";
   introScreen.classList.remove("hidden");
   storyScreen.classList.add("hidden");
+  victoryScreen.classList.add("hidden");
   gameHud.classList.add("hidden");
   readyBanner.classList.add("hidden");
+}
+
+function tryRescueNearest() {
+  if (state.mode !== "playing") return;
+  for (const s of state.survivors) {
+    if (s.rescued) continue;
+    const sx = s.nx * state.width;
+    const sy = s.ny * state.height;
+    const dist = Math.hypot(state.rescuer.x - sx, state.rescuer.y - sy);
+    if (dist < 78) {
+      s.rescued = true;
+      s.reveal = true;
+      updateSearchHUD();
+
+      const allFound = state.survivors.every((sv) => sv.rescued);
+      if (allFound) {
+        state.mode = "victory";
+        victoryScreen.classList.remove("hidden");
+        readyBanner.classList.add("hidden");
+      }
+      return;
+    }
+  }
+}
+
+function updateSearchHUD() {
+  const rescued = state.survivors.filter((s) => s.rescued).length;
+  rescuedCountEl.textContent = `${rescued} / ${state.survivors.length}`;
+
+  let nearest = Infinity;
+  let nearestSurvivor = null;
+  for (const s of state.survivors) {
+    if (s.rescued) continue;
+    const d = Math.hypot(state.rescuer.x - s.nx * state.width, state.rescuer.y - s.ny * state.height);
+    if (d < nearest) {
+      nearest = d;
+      nearestSurvivor = s;
+    }
+  }
+
+  const bars = signalBarsEl.querySelectorAll("span");
+  signalBarsEl.classList.remove("warm", "hot");
+
+  if (!nearestSurvivor) {
+    signalDistEl.textContent = "DONE";
+    bars.forEach((b) => b.classList.add("on"));
+    return;
+  }
+
+  const meters = Math.max(1, Math.round(nearest / 18));
+  signalDistEl.textContent = `${meters} m`;
+
+  let lit = 1;
+  if (nearest < 78) {
+    lit = 4;
+    signalBarsEl.classList.add("hot");
+    nearestSurvivor.reveal = true;
+    statusMessageEl.innerHTML = `<strong>Signal locked!</strong> Press <kbd>E</kbd> or <kbd>Space</kbd> to rescue buried survivor.`;
+  } else if (nearest < 180) {
+    lit = 3;
+    signalBarsEl.classList.add("warm");
+    statusMessageEl.innerHTML = `<strong>Strong signal nearby!</strong> Keep closing in to pinpoint the survivor.`;
+  } else if (nearest < 320) {
+    lit = 2;
+    statusMessageEl.innerHTML = `<strong>Faint beacon detected.</strong> Follow the stronger bars.`;
+  } else {
+    lit = 1;
+    statusMessageEl.innerHTML = `<strong>Search the snowfield.</strong> Follow your beacon signal to locate all 3 hidden survivors.`;
+  }
+
+  bars.forEach((b, i) => b.classList.toggle("on", i < lit));
 }
 
 startBtn.addEventListener("click", showStory);
 skipStoryBtn.addEventListener("click", startGame);
 storyHudBtn.addEventListener("click", showStory);
 backBtn.addEventListener("click", showIntro);
+playAgainBtn.addEventListener("click", startGame);
 
 storyPrevBtn.addEventListener("click", () => {
   if (state.storyIndex > 0) {
@@ -220,15 +314,21 @@ storyNextBtn.addEventListener("click", () => {
 });
 
 window.addEventListener("keydown", (e) => {
-  state.keys.add(e.key.toLowerCase());
-  if (e.key === "Enter" || e.key === " ") {
+  const key = e.key.toLowerCase();
+  state.keys.add(key);
+  if (key === "enter" || key === " ") {
     if (state.mode === "intro") {
       e.preventDefault();
       showStory();
     } else if (state.mode === "story") {
       e.preventDefault();
       storyNextBtn.click();
+    } else if (state.mode === "playing" && key === " ") {
+      e.preventDefault();
+      tryRescueNearest();
     }
+  } else if (key === "e" && state.mode === "playing") {
+    tryRescueNearest();
   }
 });
 
@@ -593,6 +693,7 @@ function drawTracks() {
 }
 
 function drawBeaconPulse() {
+  if (state.mode !== "intro" && state.mode !== "story") return;
   const bx = state.beacon.x * state.width;
   const by = state.beacon.y * state.height;
   const cycle = (state.time * 0.9) % 1;
@@ -605,11 +706,91 @@ function drawBeaconPulse() {
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  if (state.mode === "intro") {
+  ctx.beginPath();
+  ctx.arc(bx, by, 5, 0, Math.PI * 2);
+  ctx.fillStyle = "#ff5a1f";
+  ctx.fill();
+}
+
+function drawSurvivors() {
+  if (state.mode !== "playing" && state.mode !== "victory") return;
+
+  for (const s of state.survivors) {
+    const sx = s.nx * state.width;
+    const sy = s.ny * state.height;
+
+    if (!s.rescued) {
+      // Hidden under the snow: only show disturbance & beacon ring once detected nearby
+      if (s.reveal) {
+        const pulse = (state.time * 1.4) % 1;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 12 + pulse * 36, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(255, 90, 31, ${(1 - pulse) * 0.8})`;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Subtle snow mound hint
+        ctx.beginPath();
+        ctx.ellipse(sx, sy + 2, 18, 9, 0, Math.PI, 0, false);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+        ctx.fill();
+
+        // Prompt label
+        ctx.font = "700 12px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ff5a1f";
+        ctx.fillText("PRESS E", sx, sy - 20);
+      }
+      continue;
+    }
+
+    // Rescued survivor standing above the snow
+    ctx.save();
+    ctx.translate(sx, sy);
+
+    // Shadow
     ctx.beginPath();
-    ctx.arc(bx, by, 5, 0, Math.PI * 2);
-    ctx.fillStyle = "#ff5a1f";
+    ctx.ellipse(0, 12, 12, 4.5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(11, 22, 34, 0.24)";
     ctx.fill();
+
+    // Waving arms
+    const wave = Math.sin(state.time * 6 + sx) * 4;
+    ctx.strokeStyle = s.coat;
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-8, -2);
+    ctx.lineTo(-16, -12 + wave);
+    ctx.moveTo(8, -2);
+    ctx.lineTo(16, -12 - wave);
+    ctx.stroke();
+
+    // Coat
+    ctx.fillStyle = s.coat;
+    ctx.beginPath();
+    ctx.roundRect(-9, -8, 18, 18, 6);
+    ctx.fill();
+
+    // Head
+    ctx.fillStyle = "#fde6d2";
+    ctx.beginPath();
+    ctx.arc(0, -13, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Beanie
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.arc(0, -15, 7, Math.PI, 0, false);
+    ctx.fill();
+
+    // Name tag
+    ctx.font = "700 12px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#166534";
+    ctx.fillText(`${s.name} ✓`, 0, -28);
+
+    ctx.restore();
   }
 }
 
@@ -829,8 +1010,10 @@ function loop(now) {
   drawMountains();
   drawTracks();
   drawEnvironmentObjects();
+  drawSurvivors();
   drawBeaconPulse();
   drawRescuer(dt);
+  if (state.mode === "playing") updateSearchHUD();
   updateAndDrawSnow(dt);
 
   requestAnimationFrame(loop);

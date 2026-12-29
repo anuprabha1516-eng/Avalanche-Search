@@ -281,6 +281,62 @@ kbd {
   gap: 0.5rem;
 }
 
+.hud-stats {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.signal-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 14px;
+}
+
+.signal-bars span {
+  width: 4px;
+  border-radius: 2px;
+  background: rgba(183, 204, 222, 0.28);
+  transition: background 0.15s ease;
+}
+
+.signal-bars span:nth-child(1) { height: 5px; }
+.signal-bars span:nth-child(2) { height: 8px; }
+.signal-bars span:nth-child(3) { height: 11px; }
+.signal-bars span:nth-child(4) { height: 14px; }
+
+.signal-bars span.on {
+  background: #38bdf8;
+}
+
+.signal-bars.warm span.on {
+  background: #f59e0b;
+}
+
+.signal-bars.hot span.on {
+  background: #ff5a1f;
+}
+
+.success-badge {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.55);
+  color: #86efac;
+}
+
+.success-dot {
+  background: #22c55e;
+  box-shadow: 0 0 10px #22c55e;
+}
+
+.victory-text {
+  color: var(--text-muted);
+  font-size: 0.98rem;
+  line-height: 1.55;
+  margin-bottom: 1.25rem;
+}
+
 /* Phase 2: Story Card */
 .story-card {
   width: 100%;
