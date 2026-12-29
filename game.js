@@ -22,6 +22,7 @@ const signalBarsEl = document.getElementById("signal-bars");
 const signalDistEl = document.getElementById("signal-dist");
 const statusMessageEl = document.getElementById("status-message");
 const victoryScreen = document.getElementById("victory-screen");
+const victorySummaryEl = document.getElementById("victory-summary");
 const playAgainBtn = document.getElementById("play-again-btn");
 const toolsBar = document.getElementById("tools-bar");
 const toolSonarBtn = document.getElementById("tool-sonar-btn");
@@ -155,13 +156,25 @@ function initEnvironment() {
   initSurvivors();
 }
 
+const LEVEL_1 = {
+  number: 1,
+  name: "North Ridge",
+  sonar: 3,
+  probe: 5,
+  survivors: [
+    { name: "Maya", role: "Lead Guide", nx: 0.33, ny: 0.81, coat: "#3b82f6" },
+    { name: "Kieran", role: "Field Medic", nx: 0.66, ny: 0.72, coat: "#eab308" },
+    { name: "Toby", role: "Radio Operator", nx: 0.77, ny: 0.89, coat: "#14b8a6" },
+  ],
+};
+
 function initSurvivors() {
-  // Hidden survivors placed across varied clear areas of the snowfield
-  state.survivors = [
-    { name: "Maya", role: "Lead Guide", nx: 0.33, ny: 0.81, coat: "#3b82f6", rescued: false, reveal: false },
-    { name: "Kieran", role: "Field Medic", nx: 0.66, ny: 0.72, coat: "#eab308", rescued: false, reveal: false },
-    { name: "Toby", role: "Radio Operator", nx: 0.77, ny: 0.89, coat: "#14b8a6", rescued: false, reveal: false },
-  ];
+  // Load Level 1 hidden survivors in clear, accessible snowfield locations
+  state.survivors = LEVEL_1.survivors.map((s) => ({
+    ...s,
+    rescued: false,
+    reveal: false,
+  }));
 }
 
 function initSnowflakes() {
@@ -249,7 +262,7 @@ function useSnowProbe() {
 function startGame() {
   state.mode = "playing";
   initSurvivors();
-  state.tools = { sonar: 3, probe: 5 };
+  state.tools = { sonar: LEVEL_1.sonar, probe: LEVEL_1.probe };
   state.sonarWave = null;
   state.sonarRevealTimer = 0;
   state.probeMarks = [];
@@ -334,6 +347,9 @@ function tryRescueNearest() {
       const allFound = state.survivors.every((sv) => sv.rescued);
       if (allFound) {
         state.mode = "victory";
+        victorySummaryEl.innerHTML =
+          `You located and rescued <strong>Maya</strong>, <strong>Kieran</strong>, and <strong>Toby</strong> at <strong>${LEVEL_1.name}</strong>.<br />` +
+          `Resources left: <strong>${state.tools.sonar}</strong> Sonar &bull; <strong>${state.tools.probe}</strong> Probe.`;
         victoryScreen.classList.remove("hidden");
         toolsBar.classList.add("hidden");
         readyBanner.classList.add("hidden");

@@ -103,6 +103,10 @@
   <header id="game-hud" class="hud hidden" aria-live="polite">
     <div class="hud-stats">
       <div class="hud-pill">
+        <span class="hud-label">Level 1</span>
+        <span id="level-name" class="hud-value">North Ridge</span>
+      </div>
+      <div class="hud-pill">
         <span class="hud-label">Rescued</span>
         <span id="rescued-count" class="hud-value">0 / 3</span>
       </div>
@@ -152,12 +156,12 @@
         <span class="pulse-dot success-dot" aria-hidden="true"></span>
         <span>ALL SURVIVORS FOUND</span>
       </div>
-      <h2 id="victory-title" class="story-title">Rescue Complete!</h2>
-      <p class="victory-text">
+      <h2 id="victory-title" class="story-title">Level 1 Complete!</h2>
+      <p id="victory-summary" class="victory-text">
         You located and rescued <strong>Maya</strong>, <strong>Kieran</strong>, and <strong>Toby</strong> from the North Ridge avalanche debris field.
       </p>
       <button id="play-again-btn" class="start-btn" type="button">
-        <span>Search Again</span>
+        <span>Replay Level 1</span>
         <span class="btn-arrow" aria-hidden="true">&rarr;</span>
       </button>
     </div>
