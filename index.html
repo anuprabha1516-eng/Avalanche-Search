@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Avalanche Search — 2D Rescue Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Avalanche Search 2D game canvas"></canvas>
+
+  <!-- Phase 1: Game Introduction Overlay -->
+  <main id="intro-screen" class="overlay" role="dialog" aria-labelledby="game-title">
+    <section class="intro-card">
+      <div class="alert-badge">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span>EMERGENCY ALERT &bull; NORTH RIDGE</span>
+      </div>
+
+      <h1 id="game-title" class="game-title">
+        AVALANCHE<br /><span>SEARCH</span>
+      </h1>
+
+      <div class="info-block situation">
+        <h2>Emergency Situation</h2>
+        <p>
+          A massive slab avalanche has just buried the North Ridge backcountry trail.
+          Several skiers are trapped beneath the snowpack with temperatures dropping
+          and oxygen running low. Rescue teams are minutes away &mdash; you are the
+          first responder on scene.
+        </p>
+      </div>
+
+      <div class="info-block objective">
+        <h2>Mission Objective</h2>
+        <ul>
+          <li>Scan the debris field to pick up buried beacon signals.</li>
+          <li>Pinpoint each survivor&rsquo;s location beneath the snow.</li>
+          <li>Excavate and rescue every trapped victim before time runs out.</li>
+        </ul>
+      </div>
+
+      <button id="start-btn" class="start-btn" type="button">
+        <span>Start Rescue</span>
+        <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+      </button>
+      <p class="hint">Press <kbd>Enter</kbd> or <kbd>Space</kbd> to begin</p>
+    </section>
+  </main>
+
+  <!-- Phase 2: Game Story Overlay -->
+  <section id="story-screen" class="overlay hidden" role="dialog" aria-labelledby="story-title">
+    <div class="story-card">
+      <div class="story-header">
+        <span class="story-tag">Mission Briefing &bull; Chapter <span id="story-num">1</span>/3</span>
+        <button id="skip-story-btn" class="text-btn" type="button">Skip</button>
+      </div>
+
+      <h2 id="story-title" class="story-title">The Avalanche Strikes</h2>
+      <p id="story-body" class="story-body"></p>
+
+      <div id="survivor-strip" class="survivor-strip hidden" aria-label="Missing survivors">
+        <div class="survivor-chip">
+          <span class="chip-icon">M</span>
+          <div>
+            <strong>Maya</strong>
+            <span>Lead Guide</span>
+          </div>
+        </div>
+        <div class="survivor-chip">
+          <span class="chip-icon">K</span>
+          <div>
+            <strong>Kieran</strong>
+            <span>Field Medic</span>
+          </div>
+        </div>
+        <div class="survivor-chip">
+          <span class="chip-icon">T</span>
+          <div>
+            <strong>Toby</strong>
+            <span>Radio Operator</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="story-dots" aria-hidden="true">
+        <span class="dot active"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+      </div>
+
+      <div class="story-actions">
+        <button id="story-prev-btn" class="secondary-btn" type="button" disabled>Back</button>
+        <button id="story-next-btn" class="start-btn story-btn" type="button">
+          <span id="story-next-label">Continue</span>
+          <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Active Game HUD (Shown after clicking Begin Search) -->
+  <header id="game-hud" class="hud hidden" aria-live="polite">
+    <div class="hud-pill">
+      <span class="hud-label">Phase</span>
+      <span class="hud-value">Search Ready</span>
+    </div>
+    <div class="hud-group">
+      <button id="story-hud-btn" class="hud-btn" type="button">Story</button>
+      <button id="back-btn" class="hud-btn" type="button">Intro</button>
+    </div>
+  </header>
+
+  <section id="ready-banner" class="ready-banner hidden">
+    <p><strong>North Ridge Debris Field.</strong> 3 hidden survivors are buried somewhere beneath the snow.</p>
+    <p class="sub">Use arrow keys or WASD to move &mdash; Phase 2 story complete.</p>
+  </section>
+
+  <script src="game.js"></script>
+</body>
+</html>
